@@ -39,10 +39,8 @@ contract LeverageLSTZapper is GasCompZapper, IFlashLoanReceiver, ILeverageZapper
         // Approve Coll and Bold to exchange module
         _collToken.approve(address(_exchange), type(uint256).max);
         boldToken.approve(address(_exchange), type(uint256).max);
-        if (address(_WETH) != address(_collToken)) {
-            // Approve WETH to BorrowerOperations
-            _WETH.approve(address(_borrowerOperations), type(uint256).max);
-        }
+        // Approve WETH to BorrowerOperations
+        _WETH.approve(address(_borrowerOperations), type(uint256).max);
         // Approve coll to BorrowerOperations
         _collToken.approve(address(_borrowerOperations), type(uint256).max);
     }
