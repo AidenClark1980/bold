@@ -44,7 +44,7 @@ export const WETHZapper = [
   },
   {
     "type": "function",
-    "name": "adjustUnredeemableTroveWithRawETH",
+    "name": "adjustZombieTroveWithRawETH",
     "inputs": [
       { "name": "_troveId", "type": "uint256", "internalType": "uint256" },
       { "name": "_collChange", "type": "uint256", "internalType": "uint256" },
