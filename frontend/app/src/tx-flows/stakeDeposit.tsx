@@ -1,13 +1,11 @@
 import type { FlowDeclaration } from "@/src/services/TransactionFlow";
-import type { PositionStake } from "@/src/types";
 
 import { Amount } from "@/src/comps/Amount/Amount";
 import { StakePositionSummary } from "@/src/comps/StakePositionSummary/StakePositionSummary";
 import { dnum18 } from "@/src/dnum-utils";
-import { useStakePosition } from "@/src/liquity-utils";
 import { TransactionDetailsRow } from "@/src/screens/TransactionsScreen/TransactionsScreen";
 import { usePrice } from "@/src/services/Prices";
-import { vDnum } from "@/src/valibot-utils";
+import { vDnum, vPositionStake } from "@/src/valibot-utils";
 import * as dn from "dnum";
 import * as v from "valibot";
 import { readContract } from "wagmi/actions";
@@ -29,8 +27,9 @@ const RequestSchema = v.object({
   ]),
   successMessage: v.string(),
 
-  claimRewards: v.boolean(),
   lqtyAmount: vDnum(),
+  stakePosition: vPositionStake(),
+  prevStakePosition: v.union([v.null(), vPositionStake()]),
 });
 
 export type Request = v.InferOutput<typeof RequestSchema>;
@@ -46,56 +45,55 @@ export const stakeDeposit: FlowDeclaration<Request, Step> = {
   title: "Review & Send Transaction",
 
   Summary({ flow }) {
-    const prevStakePosition = useStakePosition(flow.account);
-
-    const stakePosition: null | PositionStake = prevStakePosition.data
-      ? { ...prevStakePosition.data }
-      : null;
-
-    if (stakePosition && prevStakePosition.data) {
-      stakePosition.deposit = dn.add(
-        prevStakePosition.data.deposit,
-        flow.request.lqtyAmount,
-      );
-      stakePosition.totalStaked = dn.add(
-        prevStakePosition.data.totalStaked,
-        flow.request.lqtyAmount,
-      );
-      stakePosition.share = dn.div(
-        stakePosition.deposit,
-        stakePosition.totalStaked,
-      );
-    }
-
-    return stakePosition && (
+    return (
       <StakePositionSummary
-        stakePosition={stakePosition}
-        prevStakePosition={prevStakePosition.data}
+        prevStakePosition={flow.request.prevStakePosition}
+        stakePosition={flow.request.stakePosition}
+        txPreviewMode
       />
     );
   },
 
   Details({ flow }) {
     const { request } = flow;
+    const { rewards } = request.stakePosition;
+
     const lqtyPrice = usePrice("LQTY");
+    const lusdPrice = usePrice("LUSD");
+    const ethPrice = usePrice("ETH");
+
+    const rewardsLusdInUsd = lusdPrice && dn.mul(rewards.lusd, lusdPrice);
+    const rewardsEthInUsd = ethPrice && dn.mul(rewards.eth, ethPrice);
+
     return (
       <>
         <TransactionDetailsRow
           label="You deposit"
           value={[
-            <Amount value={request.lqtyAmount} suffix=" LQTY" />,
             <Amount
-              value={lqtyPrice && dn.mul(request.lqtyAmount, lqtyPrice)}
+              suffix=" LQTY"
+              value={request.lqtyAmount}
+            />,
+            <Amount
               prefix="$"
+              value={lqtyPrice && dn.mul(request.lqtyAmount, lqtyPrice)}
             />,
           ]}
         />
-        {request.claimRewards && (
-          <TransactionDetailsRow
-            label="Claiming rewards"
-            value="Yes"
-          />
-        )}
+        <TransactionDetailsRow
+          label="Claiming LUSD rewards"
+          value={[
+            <Amount value={rewards.lusd} suffix=" LUSD" />,
+            <Amount value={rewardsLusdInUsd} prefix="$" />,
+          ]}
+        />
+        <TransactionDetailsRow
+          label="Claiming ETH rewards"
+          value={[
+            <Amount value={rewards.eth} suffix=" ETH" />,
+            <Amount value={rewardsEthInUsd} prefix="$" />,
+          ]}
+        />
       </>
     );
   },
