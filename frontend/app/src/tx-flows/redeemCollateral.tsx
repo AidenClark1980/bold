@@ -19,7 +19,6 @@ import { createRequestSchema, verifyTransaction } from "./shared";
 const RequestSchema = createRequestSchema(
   "redeemCollateral",
   {
-    time: v.number(),
     amount: vDnum(),
     maxFee: vDnum(),
   },
